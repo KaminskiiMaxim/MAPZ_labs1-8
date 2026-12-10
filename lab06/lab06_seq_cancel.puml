@@ -1,0 +1,40 @@
+@startuml
+title Сценарій 2
+skinparam sequenceMessageAlign center
+
+actor "Client" as Client
+participant "BookingService" as BookingSvc
+participant "Booking" as Booking
+participant "Payment" as Pay
+participant "Administrator" as Admin
+
+Client -> BookingSvc : cancelBooking(bookingId)
+activate Client
+activate BookingSvc
+BookingSvc -> Booking : getStatus()
+activate Booking
+Booking --> BookingSvc : status
+deactivate Booking
+
+alt статус дозволяє скасування (не Confirmed / не Completed)
+  BookingSvc -> Booking : cancel()
+  activate Booking
+  Booking --> BookingSvc : cancelled
+  deactivate Booking
+
+  opt оплачено депозит
+    BookingSvc -> Pay : refund()
+    activate Pay
+    Pay --> BookingSvc : refunded
+    deactivate Pay
+  end
+
+  ref over BookingSvc, Admin : notifyAdministrator(bookingId)
+  BookingSvc --> Client : bookingCancelled
+else бронювання вже підтверджено або завершено
+  BookingSvc --> Client : cancelDenied
+end
+
+deactivate BookingSvc
+deactivate Client
+@enduml

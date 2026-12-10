@@ -1,0 +1,23 @@
+@startuml
+node "Пристрій клієнта / Адміністратора" as ClientNode {
+  artifact "cafe-booking-app.apk / web-bundle.js" as AppArt
+}
+
+node "Веб-сервер / API Gateway (Nginx)" as WebNode {
+  artifact "nginx.conf" as NginxArt
+}
+
+node "Сервер застосунків" as AppServer {
+  artifact "booking-service.jar" as BookingArt
+  artifact "catalog-service.jar" as CatalogArt
+  artifact "payment-service.jar" as PaymentArt
+}
+
+node "Сервер бази даних" as DbNode {
+  artifact "cafe_db (PostgreSQL)" as DbArt
+}
+
+ClientNode --> WebNode : HTTPS
+WebNode --> AppServer : HTTP / REST (JSON)
+AppServer --> DbNode : TCP/IP (SQL)
+@enduml

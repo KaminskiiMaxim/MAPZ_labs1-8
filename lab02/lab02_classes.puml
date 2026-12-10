@@ -1,0 +1,92 @@
+@startuml
+skinparam classAttributeIconSize 0
+
+abstract class Person {
+  # name: String
+  # phone: String
+  # email: String
+  + getContacts(): String
+  + updatePhone(newPhone: String): void
+}
+
+class Client {
+  - loyaltyPoints: int
+  - isBlocked: boolean
+  - registeredAt: String
+  + createBooking(tableId: int, guestsCount: int): Booking
+  + cancelBooking(bookingId: int): void
+}
+
+class Administrator {
+  - employeeCode: String
+  - shift: String
+  - isOnDuty: boolean
+  + confirmBooking(bookingId: int): void
+  + manageTables(): void
+}
+
+interface Reservable {
+  + isAvailable(dateTime: String): boolean
+  + reserve(bookingId: int): void
+}
+
+class CafeTable {
+  - tableNumber: int
+  - seats: int
+  - zone: String
+  + isAvailable(dateTime: String): boolean
+  + reserve(bookingId: int): void
+}
+
+class MenuItem {
+  - title: String
+  - price: double
+  - isAvailable: boolean
+  + updatePrice(newPrice: double): void
+  + setAvailability(available: boolean): void
+}
+
+class Booking {
+  - bookingDateTime: String
+  - guestsCount: int
+  - status: String
+  + calculateTotal(): double
+  + cancel(): void
+}
+
+class BookingItem {
+  - quantity: int
+  - unitPrice: double
+  - note: String
+  + getSubtotal(): double
+  + changeQuantity(newQty: int): void
+}
+
+class Payment {
+  - amount: double
+  - method: String
+  - status: String
+  + payDeposit(): boolean
+  + refund(): void
+}
+
+' Узагальнення (generalization)
+Person <|-- Client
+Person <|-- Administrator
+
+' Реалізація інтерфейсу (realization)
+CafeTable ..|> Reservable
+
+' Асоціації з множинністю (association)
+Client "1" -- "0..*" Booking : creates >
+Administrator "0..1" -- "0..*" Booking : confirms >
+Booking "1" -- "0..1" Payment : paid via >
+Booking "1" -- "0..*" BookingItem : includes preorder >
+BookingItem "0..*" -- "1" MenuItem : references >
+
+' Агрегація (aggregation)
+Booking "1" o-- "1..*" CafeTable : reserves
+
+' Композиція (composition)
+Booking "1" *-- "0..*" BookingItem : owns items
+@enduml

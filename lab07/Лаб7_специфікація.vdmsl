@@ -1,0 +1,77 @@
+module CafeBookingSpec
+
+values
+  MIN_DEPOSIT : nat = 200;
+
+types
+  TableId = token;
+  BookingId = token;
+
+  BookingState = <Draft> | <AwaitingDeposit> | <Paid> | <Confirmed>
+               | <Completed> | <Rescheduling> | <Cancelled>;
+
+  Seats = nat1
+    inv s == s >= 1 and s <= 20;
+
+state CafeBookingState of
+  tableSeats    : map TableId to Seats
+  tableBooking  : inmap TableId to BookingId
+  bookingState  : map BookingId to BookingState
+  bookingGuests : map BookingId to nat1
+  depositPaid   : map BookingId to nat
+  completedIds  : set of BookingId
+inv mk_CafeBookingState(ts, tb, bs, bg, dp, cid) ==
+  dom tb subset dom ts
+  and rng tb subset dom bs
+  and dom bg = dom bs
+  and dom dp subset dom bs
+  and (forall b in set dom bs &
+        (b in set rng tb <=> bs(b) in set {<AwaitingDeposit>, <Paid>, <Confirmed>, <Rescheduling>}))
+  and (forall t in set dom tb & bg(tb(t)) <= ts(t))
+  and cid inter (dom bs union rng tb) = {}
+init s ==
+  s = mk_CafeBookingState({|->}, {|->}, {|->}, {|->}, {|->}, {})
+end
+
+functions
+  -- Явна функція: вільні столики, які вміщують потрібну кількість гостей
+  freeTables : map TableId to Seats * set of TableId * nat1 -> set of TableId
+  freeTables(ts, busy, guests) ==
+    { t | t in set dom ts & t not in set busy and ts(t) >= guests };
+
+  -- Неявна функція: вибір столика з мінімально достатньою кількістю місць
+  pickBestTable(candidates : set of TableId, ts : map TableId to Seats) tid : TableId
+  pre candidates <> {} and candidates subset dom ts
+  post tid in set candidates and forall t in set candidates & ts(tid) <= ts(t);
+
+operations
+  ReserveTable : TableId * BookingId * nat1 ==> ()
+  ReserveTable(t, b, guests) ==
+    atomic (
+      tableBooking := tableBooking munion {t |-> b};
+      bookingState := bookingState ++ {b |-> <AwaitingDeposit>};
+      bookingGuests := bookingGuests ++ {b |-> guests}
+    )
+  pre t in set dom tableSeats
+      and t not in set dom tableBooking
+      and b in set dom bookingState
+      and b not in set rng tableBooking
+      and bookingState(b) = <Draft>
+      and guests <= tableSeats(t)
+  post tableBooking = tableBooking~ munion {t |-> b}
+       and bookingState = bookingState~ ++ {b |-> <AwaitingDeposit>}
+       and bookingGuests = bookingGuests~ ++ {b |-> guests};
+
+  PayDeposit : BookingId * nat1 ==> ()
+  PayDeposit(b, amt) ==
+    atomic (
+      depositPaid := depositPaid ++ {b |-> amt};
+      bookingState := bookingState ++ {b |-> <Paid>}
+    )
+  pre b in set dom bookingState
+      and bookingState(b) = <AwaitingDeposit>
+      and amt >= MIN_DEPOSIT
+  post depositPaid = depositPaid~ ++ {b |-> amt}
+       and bookingState = bookingState~ ++ {b |-> <Paid>};
+
+end CafeBookingSpec

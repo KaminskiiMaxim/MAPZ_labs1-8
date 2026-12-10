@@ -1,0 +1,54 @@
+@startuml
+title Сценарій 1
+skinparam sequenceMessageAlign center
+
+actor "Client" as Client
+participant "BookingService" as BookingSvc
+participant "CafeTable" as Table
+participant "BookingAttempt" as Attempt
+participant "Payment" as Pay
+
+Client -> BookingSvc : createBooking(tableId, guestsCount)
+activate Client
+activate BookingSvc
+BookingSvc -> Table : isAvailable(dateTime)
+activate Table
+Table --> BookingSvc : available
+deactivate Table
+
+alt столик вільний
+  BookingSvc -> Table : reserve(bookingId)
+  activate Table
+  Table --> BookingSvc : reserved
+  deactivate Table
+
+  create Attempt
+  BookingSvc -> Attempt : <<create>>(tableId, guestsCount)
+  activate Attempt
+  BookingSvc -> BookingSvc : calculateTotal()
+
+  loop поки оплата не пройшла (спроба <= 3)
+    Client -> Pay : payDeposit()
+    activate Pay
+    Pay --> BookingSvc : paidStatus
+    deactivate Pay
+  end
+
+  opt депозит оплачено
+    par
+      BookingSvc ->> Client : sendConfirmation()
+    else
+      BookingSvc ->> Table : lockSlot()
+    end
+  end
+
+  BookingSvc -> Attempt : <<destroy>>
+  destroy Attempt
+  BookingSvc --> Client : bookingCreated
+else столик зайнятий
+  BookingSvc --> Client : tableUnavailable
+end
+
+deactivate BookingSvc
+deactivate Client
+@enduml

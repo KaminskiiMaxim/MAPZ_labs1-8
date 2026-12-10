@@ -1,0 +1,136 @@
+Лабораторна робота №7. Формальна специфікація (Z-нотація):
+бронювання столиків та передзамовлення в кафе (варіант 12).
+
+[TABLE_ID, BOOKING_ID]
+
+BOOKING_STATE ::= draft | awaiting_deposit | paid | confirmed | completed | rescheduling | cancelled
+
+active_states == {awaiting_deposit, paid, confirmed, rescheduling}
+
+│ min_deposit : ℕ
+├──────────────────
+│ min_deposit = 200
+
+┌─ CafeBookingSystem ─────────────────────────────────────────────────
+│ table_seats     : TABLE_ID ⇸ ℕ1
+│ table_booking   : TABLE_ID ⇸ BOOKING_ID
+│ booking_state   : BOOKING_ID ⇸ BOOKING_STATE
+│ booking_guests  : BOOKING_ID ⇸ ℕ1
+│ deposit_paid    : BOOKING_ID ⇸ ℕ
+│ completed_ids   : ℙ BOOKING_ID
+├─────────────────────────────────────────────────────────────────────
+│ dom table_booking ⊆ dom table_seats
+│ ran table_booking ⊆ dom booking_state
+│ dom booking_guests = dom booking_state
+│ dom deposit_paid ⊆ dom booking_state
+│ ∀ b : dom booking_state • b ∈ ran table_booking ⇔ booking_state b ∈ active_states
+│ ∀ t : dom table_booking • booking_guests (table_booking t) ≤ table_seats t
+│ completed_ids ∩ (dom booking_state ∪ ran table_booking) = ∅
+└─────────────────────────────────────────────────────────────────────
+
+┌─ InitCafeBookingSystem ─────────────────────────────────────────────
+│ CafeBookingSystem'
+├─────────────────────────────────────────────────────────────────────
+│ table_seats' = ∅ ∧ table_booking' = ∅ ∧ booking_state' = ∅
+│ booking_guests' = ∅ ∧ deposit_paid' = ∅ ∧ completed_ids' = ∅
+└─────────────────────────────────────────────────────────────────────
+
+┌─ ReserveTable ──────────────────────────────────────────────────────
+│ ΔCafeBookingSystem
+│ t? : TABLE_ID
+│ b? : BOOKING_ID
+│ g? : ℕ1
+├─────────────────────────────────────────────────────────────────────
+│ t? ∈ dom table_seats
+│ t? ∉ dom table_booking
+│ b? ∈ dom booking_state
+│ b? ∉ ran table_booking
+│ booking_state b? = draft
+│ g? ≤ table_seats t?
+│ table_booking' = table_booking ∪ {t? ↦ b?}
+│ booking_state' = booking_state ⊕ {b? ↦ awaiting_deposit}
+│ booking_guests' = booking_guests ⊕ {b? ↦ g?}
+│ table_seats' = table_seats ∧ deposit_paid' = deposit_paid ∧ completed_ids' = completed_ids
+└─────────────────────────────────────────────────────────────────────
+
+┌─ PayDeposit ────────────────────────────────────────────────────────
+│ ΔCafeBookingSystem
+│ b? : BOOKING_ID
+│ amt? : ℕ1
+├─────────────────────────────────────────────────────────────────────
+│ b? ∈ dom booking_state
+│ booking_state b? = awaiting_deposit
+│ amt? ≥ min_deposit
+│ deposit_paid' = deposit_paid ⊕ {b? ↦ amt?}
+│ booking_state' = booking_state ⊕ {b? ↦ paid}
+│ table_seats' = table_seats ∧ table_booking' = table_booking
+│ booking_guests' = booking_guests ∧ completed_ids' = completed_ids
+└─────────────────────────────────────────────────────────────────────
+
+┌─ ConfirmBooking ────────────────────────────────────────────────────
+│ ΔCafeBookingSystem
+│ b? : BOOKING_ID
+├─────────────────────────────────────────────────────────────────────
+│ b? ∈ dom booking_state
+│ booking_state b? = paid
+│ b? ∈ dom deposit_paid
+│ deposit_paid b? ≥ min_deposit
+│ booking_state' = booking_state ⊕ {b? ↦ confirmed}
+│ table_seats' = table_seats ∧ table_booking' = table_booking
+│ booking_guests' = booking_guests ∧ deposit_paid' = deposit_paid
+│ completed_ids' = completed_ids
+└─────────────────────────────────────────────────────────────────────
+
+┌─ GetFreeTables ─────────────────────────────────────────────────────
+│ ΞCafeBookingSystem
+│ g? : ℕ1
+│ free_tables! : ℙ TABLE_ID
+├─────────────────────────────────────────────────────────────────────
+│ free_tables! = { t : dom table_seats | t ∉ dom table_booking ∧ table_seats t ≥ g? }
+└─────────────────────────────────────────────────────────────────────
+
+OP_RESULT ::= ok | table_busy | wrong_state | not_enough_seats
+
+┌─ ReserveTableOk ────────────────────────────────────────────────────
+│ ReserveTable
+│ res! : OP_RESULT
+├─────────────────────────────────────────────────────────────────────
+│ res! = ok
+└─────────────────────────────────────────────────────────────────────
+
+┌─ ErrTableBusy ──────────────────────────────────────────────────────
+│ ΞCafeBookingSystem
+│ t? : TABLE_ID
+│ b? : BOOKING_ID
+│ g? : ℕ1
+│ res! : OP_RESULT
+├─────────────────────────────────────────────────────────────────────
+│ t? ∈ dom table_booking
+│ res! = table_busy
+└─────────────────────────────────────────────────────────────────────
+
+┌─ ErrNotEnoughSeats ─────────────────────────────────────────────────
+│ ΞCafeBookingSystem
+│ t? : TABLE_ID
+│ b? : BOOKING_ID
+│ g? : ℕ1
+│ res! : OP_RESULT
+├─────────────────────────────────────────────────────────────────────
+│ t? ∈ dom table_seats
+│ g? > table_seats t?
+│ res! = not_enough_seats
+└─────────────────────────────────────────────────────────────────────
+
+┌─ ErrWrongState ─────────────────────────────────────────────────────
+│ ΞCafeBookingSystem
+│ t? : TABLE_ID
+│ b? : BOOKING_ID
+│ g? : ℕ1
+│ res! : OP_RESULT
+├─────────────────────────────────────────────────────────────────────
+│ b? ∈ dom booking_state
+│ booking_state b? ≠ draft
+│ res! = wrong_state
+└─────────────────────────────────────────────────────────────────────
+
+ReserveTableFull ≙ ReserveTableOk ∨ ErrTableBusy ∨ ErrNotEnoughSeats ∨ ErrWrongState

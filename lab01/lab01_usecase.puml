@@ -1,0 +1,37 @@
+@startuml
+left to right direction
+
+actor "Гість" as Guest
+actor "Клієнт" as Client
+actor "Адміністратор кафе" as Admin
+actor "Платіжна система" as Payment <<system>>
+
+Client --|> Guest
+
+rectangle "Система бронювання столиків у кафе" {
+  usecase "Переглянути меню та столики" as UC1
+  usecase "Зареєструватися" as UC2
+  usecase "Увійти в акаунт" as UC3
+  usecase "Забронювати столик" as UC4
+  usecase "Внести депозит" as UC5
+  usecase "Додати передзамовлення" as UC6
+  usecase "Скасувати бронювання" as UC7
+  usecase "Підтвердити бронювання" as UC8
+  usecase "Керувати столиками" as UC9
+  usecase "Керувати меню" as UC10
+}
+
+Guest --> UC1
+Guest --> UC2
+Client --> UC3
+Client --> UC4
+Client --> UC7
+
+UC4 ..> UC5 : <<include>>
+UC6 ..> UC4 : <<extend>>
+UC5 --> Payment
+
+Admin --> UC8
+Admin --> UC9
+Admin --> UC10
+@enduml

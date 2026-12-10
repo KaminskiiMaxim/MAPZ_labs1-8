@@ -1,0 +1,38 @@
+@startuml
+skinparam objectAttributeIconSize 0
+
+object "Максим_К : Client" as c1 {
+  loyaltyPoints = 150
+  isBlocked = false
+  registeredAt = "2025-11-12"
+}
+
+object "бронь_105 : Booking" as b1 {
+  bookingDateTime = "2026-12-05 19:00"
+  guestsCount = 3
+  status = "Confirmed"
+}
+
+object "стіл_4 : CafeTable" as t1 {
+  tableNumber = 4
+  seats = 4
+  zone = "Main Hall"
+}
+
+object "позиція_1 : BookingItem" as bi1 {
+  quantity = 2
+  unitPrice = 160.0
+  note = "без льоду"
+}
+
+object "латте : MenuItem" as m1 {
+  title = "Айс-латте"
+  price = 160.0
+  isAvailable = true
+}
+
+c1 -- b1
+b1 -- t1
+b1 -- bi1
+bi1 -- m1
+@enduml

@@ -1,0 +1,27 @@
+@startuml
+component "Клієнтський додаток" as ClientApp
+component "API Gateway" as Gateway
+component "Сервіс бронювань" as BookingSvc
+component "Сервіс меню та столів" as CatalogSvc
+component "Сервіс оплат" as PaymentSvc
+database "База даних кафе" as DB
+
+interface "IBooking" as IBooking
+interface "ICatalog" as ICatalog
+interface "IPayment" as IPayment
+
+ClientApp ..> Gateway : HTTPS
+
+Gateway -- IBooking
+IBooking - BookingSvc
+
+BookingSvc -- ICatalog
+ICatalog - CatalogSvc
+
+BookingSvc -- IPayment
+IPayment - PaymentSvc
+
+BookingSvc --> DB
+CatalogSvc --> DB
+PaymentSvc --> DB
+@enduml
